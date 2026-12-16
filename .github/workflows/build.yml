@@ -37,5 +37,5 @@ jobs:
             ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.description=chproxy ${{ steps.meta.outputs.version }} built from source on debian:trixie-slim
+            org.opencontainers.image.description=chproxy ${{ steps.meta.outputs.version }} built from source on distroless/static
             org.opencontainers.image.licenses=MIT

@@ -1,6 +1,6 @@
-# chproxy built from source with a current Go toolchain and an up-to-date
-# debian:trixie-slim base. The upstream image (contentsquareplatform/chproxy)
-# has not been rebuilt since v1.30.0 and carries outdated OS packages.
+# chproxy built from source with a current Go toolchain on a distroless base.
+# The upstream image (contentsquareplatform/chproxy) has not been rebuilt since
+# v1.30.0 and carries outdated OS packages.
 ARG CHPROXY_VERSION=v1.30.0
 
 FROM golang:1.27.5-trixie AS build
@@ -14,14 +14,14 @@ RUN git clone --depth 1 --branch ${CHPROXY_VERSION} https://github.com/ContentSq
     && CGO_ENABLED=0 go build -trimpath \
        -ldflags "-s -w -X main.buildTag=${CHPROXY_VERSION} -X main.buildRevision=$(git rev-parse HEAD)" \
        -o /chproxy .
+COPY healthcheck /healthcheck-src
+RUN cd /healthcheck-src && CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /healthcheck .
 
-FROM debian:trixie-slim
-RUN apt-get update \
-    && apt-get upgrade -y --no-install-recommends \
-    && apt-get install -y --no-install-recommends ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+# static: CA certificates, tzdata, /etc/passwd; no shell or package manager.
+# Root variant on purpose: a config mounted with mode 0600 must stay readable.
+FROM gcr.io/distroless/static-debian13:latest
 COPY --from=build /chproxy /chproxy
-# Runs as root, like the upstream image, so a config mounted with mode 0600 stays readable.
+COPY --from=build /healthcheck /healthcheck
 EXPOSE 9090
 ENTRYPOINT ["/chproxy"]
 CMD ["--help"]
